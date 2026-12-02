@@ -45,7 +45,7 @@ class AuthControllerTest {
 	private AuthService authService;
 
 	@Test
-	void loginCorrectoDevuelve200ConTokenYSinDatosDeContrasena() throws Exception {
+	void loginConContrasenaDeSieteDigitosCorrectaDevuelve200ConTokenYSinDatosDeContrasena() throws Exception {
 		// Arrange
 		when(authService.login(any(LoginRequest.class))).thenReturn(LoginResponse.builder()
 				.token("token-jwt-de-prueba")
@@ -64,6 +64,26 @@ class AuthControllerTest {
 				.andExpect(jsonPath("$.email").value("jefe@brem.cl"))
 				.andExpect(content().string(not(containsString("passwordHash"))))
 				.andExpect(content().string(not(containsString("password_hash"))));
+	}
+
+	@Test
+	void loginConContrasenaDeOchoDigitosCorrectaDevuelve200() throws Exception {
+		// Arrange
+		when(authService.login(any(LoginRequest.class))).thenReturn(LoginResponse.builder()
+				.token("token-jwt-de-prueba")
+				.nombre("Administrador Uno")
+				.email("admin1@brem.cl")
+				.rol(Rol.ADMIN)
+				.build());
+		String cuerpo = objectMapper.writeValueAsString(new LoginRequest("admin1@brem.cl", "admin123"));
+
+		// Act - Assert
+		mockMvc.perform(post("/auth/login")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(cuerpo))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.token").value("token-jwt-de-prueba"))
+				.andExpect(jsonPath("$.email").value("admin1@brem.cl"));
 	}
 
 	@Test
@@ -144,6 +164,59 @@ class AuthControllerTest {
 				.andExpect(jsonPath("$.mensaje", containsString("email")))
 				.andExpect(jsonPath("$.mensaje", containsString("password")))
 				.andExpect(jsonPath("$.mensaje", containsString("rol")));
+	}
+
+	@Test
+	void registrarConContrasenaDeSieteDigitosDevuelve400() throws Exception {
+		// Arrange
+		String cuerpo = objectMapper.writeValueAsString(RegistroRequest.builder()
+				.nombre("Nuevo Usuario")
+				.email("nuevo@brem.cl")
+				.password("1234567")
+				.rol(Rol.ADMIN)
+				.build());
+
+		// Act - Assert
+		mockMvc.perform(post("/auth/registrar")
+						.header("X-User-Username", "admin1@brem.cl")
+						.header("X-User-Roles", "ADMIN")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(cuerpo))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.mensaje", containsString("password")));
+
+		verify(authService, never()).registrar(any(RegistroRequest.class));
+	}
+
+	@Test
+	void registrarConContrasenaDeOchoDigitosDevuelve201() throws Exception {
+		// Arrange
+		when(authService.registrar(any(RegistroRequest.class))).thenReturn(UsuarioResponse.builder()
+				.id(11L)
+				.nombre("Nuevo Usuario")
+				.email("nuevo@brem.cl")
+				.rol(Rol.ADMIN)
+				.activo(true)
+				.creadoEn(LocalDateTime.of(2026, 12, 1, 12, 0))
+				.build());
+		String cuerpo = objectMapper.writeValueAsString(RegistroRequest.builder()
+				.nombre("Nuevo Usuario")
+				.email("nuevo@brem.cl")
+				.password("12345678")
+				.rol(Rol.ADMIN)
+				.build());
+
+		// Act - Assert
+		mockMvc.perform(post("/auth/registrar")
+						.header("X-User-Username", "admin1@brem.cl")
+						.header("X-User-Roles", "ADMIN")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(cuerpo))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.id").value(11));
+
+		verify(authService).registrar(any(RegistroRequest.class));
 	}
 
 	@Test

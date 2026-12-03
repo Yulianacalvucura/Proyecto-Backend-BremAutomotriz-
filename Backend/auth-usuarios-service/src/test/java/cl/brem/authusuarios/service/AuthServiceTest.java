@@ -53,7 +53,7 @@ class AuthServiceTest {
 	}
 
 	@Test
-	void loginConCredencialesValidasDevuelveTokenYDatosDelUsuario() {
+	void loginConContrasenaDeSieteDigitosCorrectaDevuelveTokenYDatosDelUsuario() {
 		// Arrange
 		Usuario jefe = Usuario.builder()
 				.id(3L)
@@ -74,6 +74,28 @@ class AuthServiceTest {
 		assertEquals("Jefe de Taller", respuesta.getNombre());
 		assertEquals("jefe@brem.cl", respuesta.getEmail());
 		assertEquals(Rol.JEFE, respuesta.getRol());
+	}
+
+	@Test
+	void loginConContrasenaDeOchoDigitosCorrectaDevuelveToken() {
+		// Arrange
+		Usuario admin = Usuario.builder()
+				.id(1L)
+				.nombre("Administrador Uno")
+				.email("admin1@brem.cl")
+				.passwordHash(passwordEncoder.encode("admin123"))
+				.rol(Rol.ADMIN)
+				.activo(true)
+				.build();
+		when(usuarioRepository.findByEmail("admin1@brem.cl")).thenReturn(Optional.of(admin));
+		when(jwtService.generarToken(admin)).thenReturn("token-falso-de-prueba");
+
+		// Act
+		LoginResponse respuesta = authService.login(new LoginRequest("admin1@brem.cl", "admin123"));
+
+		// Assert
+		assertEquals("token-falso-de-prueba", respuesta.getToken());
+		assertEquals("admin1@brem.cl", respuesta.getEmail());
 	}
 
 	@Test

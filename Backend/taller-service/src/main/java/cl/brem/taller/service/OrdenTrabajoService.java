@@ -21,7 +21,6 @@ import cl.brem.taller.model.LineaOt;
 import cl.brem.taller.model.OrdenTrabajo;
 import cl.brem.taller.model.TipoEvidencia;
 import cl.brem.taller.model.TipoLinea;
-import cl.brem.taller.model.Vehiculo;
 import cl.brem.taller.model.VistaOrden;
 import cl.brem.taller.repository.ClienteRepository;
 import cl.brem.taller.repository.EvidenciaOtRepository;
